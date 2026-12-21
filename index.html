@@ -11,7 +11,7 @@
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <!-- LOGIN: Firebase Authentication will be connected in a later step. -->
+  <!-- Firebase Authentication login -->
   <section id="login-screen" class="screen login-screen" aria-labelledby="login-title">
     <div class="login-visual" role="img" aria-label="Professional chef working in a modern kitchen"></div>
     <div class="login-panel">
@@ -21,19 +21,24 @@
       </div>
       <p class="welcome-kicker">Learn. Train. Grow.</p>
       <h2 id="login-title">Welcome back, Chef.</h2>
-      <p class="muted">Sign in to continue your journey.</p>
+      <p class="muted">Sign in with your mobile number or Google.</p>
       <form id="login-form">
         <label for="username">Username</label>
-        <input id="username" name="username" autocomplete="username" placeholder="Enter your username" required>
-        <label for="email">Email address</label>
-        <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
-        <label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter password" required>
-        <button class="primary-button" type="submit">Continue</button>
+        <input id="username" name="username" autocomplete="nickname" placeholder="Enter your username" required maxlength="40">
+        <label for="phone-number">Mobile number (include country code)</label>
+        <input id="phone-number" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+919876543210" required>
+        <button id="send-otp" class="primary-button" type="button">Send OTP</button>
+        <div id="recaptcha-container" aria-label="Phone verification"></div>
+        <div id="otp-section" hidden>
+          <label for="otp-code">Enter OTP</label>
+          <input id="otp-code" name="otp" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit verification code" maxlength="6">
+          <button id="verify-otp" class="primary-button" type="button">Verify OTP & Continue</button>
+        </div>
+        <p id="auth-message" class="status-message" role="status" aria-live="polite"></p>
       </form>
       <div class="separator"><span>or</span></div>
       <button id="google-signin" class="secondary-button" type="button"><span aria-hidden="true">G</span> Continue with Google</button>
-      <p class="fine-print">Authentication is a demo placeholder. Firebase sign-in will be connected after the Firebase project is configured.</p>
+      <p class="fine-print">Your phone number is verified by Firebase. Standard SMS charges or limits may apply.</p>
     </div>
   </section>
 
@@ -117,8 +122,8 @@
         <section class="panel"><h3>Privacy & help</h3><button class="settings-link" data-go="privacy">Privacy information <span>›</span></button><button class="settings-link" data-go="help">Help Assistant <span>›</span></button><button class="settings-link" id="logout-button">Sign out <span>↗</span></button></section>
       </section>
 
-      <section id="privacy-page" class="page" data-page="privacy" hidden><div class="page-heading"><h2>Privacy</h2></div><section class="panel"><h3>Your data, your control</h3><p class="muted">The production app will include account controls, privacy settings, data deletion guidance and secure Firebase rules. This first HTML version does not send personal data to a server.</p></section></section>
-      <section id="help-page" class="page" data-page="help" hidden><div class="page-heading"><h2>Help Assistant</h2></div><section class="panel"><p>Welcome to Chef Trainer help.</p><p class="muted">Choose a section from the navigation or Settings. Firebase sign-in, cloud sync and a live AI help service will be connected in later development steps.</p><button class="primary-button" data-go="home">Back to home</button></section></section>
+      <section id="privacy-page" class="page" data-page="privacy" hidden><div class="page-heading"><h2>Privacy</h2></div><section class="panel"><h3>Your data, your control</h3><p class="muted">Sign-in is handled by Firebase Authentication. Do not share your OTP with anyone. Account data storage and production Firebase security rules must be configured separately before public release.</p></section></section>
+      <section id="help-page" class="page" data-page="help" hidden><div class="page-heading"><h2>Help Assistant</h2></div><section class="panel"><p>Welcome to Chef Trainer help.</p><p class="muted">Choose a section from the navigation or Settings. Your account is secured with Firebase Authentication. Cloud sync and a live AI help service are separate future features.</p><button class="primary-button" data-go="home">Back to home</button></section></section>
       <section id="profile-page" class="page" data-page="profile" hidden><div class="page-heading"><h2>Your profile</h2></div><section class="panel"><div class="profile-avatar">CT</div><h3 id="profile-name">Chef Trainee</h3><p class="muted">Your chef and fitness journey at a glance.</p><div class="stats-grid"><div class="stat-card"><span>Workout days</span><strong id="profile-workouts">0</strong></div><div class="stat-card"><span>Saved clips</span><strong id="profile-saves">0</strong></div></div></section></section>
       <section id="notifications-page" class="page" data-page="notifications" hidden><div class="page-heading"><h2>Notifications</h2></div><section class="panel"><p class="muted">Your reminders and updates will appear here.</p></section></section>
     </main>
@@ -157,9 +162,9 @@
       window.scrollTo({top:0, behavior:'smooth'});
     }
     $$('[data-go]').forEach(button => button.addEventListener('click', () => navigate(button.dataset.go)));
-    $('#login-form').addEventListener('submit', e => { e.preventDefault(); if (!e.currentTarget.reportValidity()) return; openApp('home'); showToast('Demo mode opened. Connect Firebase to enable secure sign-in.'); });
-    $('#google-signin').addEventListener('click', () => showToast('Google sign-in will be enabled after Firebase setup.'));
-    $('#logout-button').addEventListener('click', () => { appScreen.hidden = true; loginScreen.hidden = false; $('#login-form').reset(); });
+    // Firebase sign-in is initialized in the module script below.
+    $('#login-form').addEventListener('submit', e => e.preventDefault());
+    $('#logout-button').addEventListener('click', () => window.chefTrainerSignOut?.());
     $$('.clap-button').forEach((button, i) => button.addEventListener('click', () => { const on = button.getAttribute('aria-pressed') !== 'true'; button.setAttribute('aria-pressed', String(on)); button.querySelector('.clap-count').textContent = on ? '1' : '0'; button.querySelector('span').textContent = on ? 'Encouraged' : 'Encourage'; }));
     $$('.comment-button').forEach(button => button.addEventListener('click', () => { const area = button.closest('.clip-card').querySelector('.comment-area'); area.hidden = !area.hidden; }));
     $$('.post-comment').forEach(button => button.addEventListener('click', () => { const area = button.closest('.comment-area'); const input = $('.comment-input', area); if (!input.value.trim()) return; const p = document.createElement('span'); p.textContent = input.value.trim(); p.className = 'comment-entry'; $('.comment-list', area).append(p); input.value = ''; }));
@@ -186,5 +191,177 @@
     floater.addEventListener('click', () => { if(!drag) navigate('help'); });
   })();
   </script>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+    import {
+      getAuth, onAuthStateChanged, RecaptchaVerifier, signInWithPhoneNumber,
+      GoogleAuthProvider, signInWithRedirect, getRedirectResult, signOut,
+      updateProfile
+    } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDKwa3ixanvgzxHGJlIGn-c2wXShlWsd8o",
+      authDomain: "chef-trainer.firebaseapp.com",
+      projectId: "chef-trainer",
+      storageBucket: "chef-trainer.firebasestorage.app",
+      messagingSenderId: "1034906541193",
+      appId: "1:1034906541193:web:5dee4562075c6dbf613a58",
+      measurementId: "G-SDEXYZXCXZ"
+    };
+
+    const firebaseApp = initializeApp(firebaseConfig);
+    const auth = getAuth(firebaseApp);
+    const $ = (selector) => document.querySelector(selector);
+    const loginScreen = $('#login-screen');
+    const appScreen = $('#app-screen');
+    const authMessage = $('#auth-message');
+    let confirmationResult = null;
+    let recaptchaVerifier = null;
+    let recaptchaWidgetId = null;
+
+    function setAuthMessage(message, isError = false) {
+      authMessage.textContent = message;
+      authMessage.style.color = isError ? '#c0392b' : '';
+    }
+
+    function showSignedInApp(user) {
+      loginScreen.hidden = true;
+      appScreen.hidden = false;
+      const name = user.displayName || localStorage.getItem('chefTrainerUsername') || 'Chef Trainee';
+      const profileName = $('#profile-name');
+      if (profileName) profileName.textContent = name;
+      const displayName = $('#display-name');
+      if (displayName && user.displayName) displayName.value = user.displayName;
+      const avatar = $('#profile-page .profile-avatar');
+      const topAvatar = document.querySelector('.avatar-button');
+      const initials = name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase() || 'CT';
+      if (avatar) avatar.textContent = initials;
+      if (topAvatar) topAvatar.textContent = initials;
+      loginScreen.hidden = true;
+      appScreen.hidden = false;
+      document.querySelectorAll('.page').forEach(page => {
+        const active = page.dataset.page === 'home';
+        page.hidden = !active;
+        page.classList.toggle('active', active);
+      });
+      document.querySelectorAll('.nav-item').forEach(button => button.classList.toggle('active', button.dataset.go === 'home'));
+    }
+
+    async function ensureRecaptcha() {
+      if (recaptchaVerifier) return;
+      recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
+        size: 'normal',
+        callback: () => setAuthMessage('Verification completed. You can request your OTP.'),
+        'expired-callback': () => setAuthMessage('reCAPTCHA expired. Please verify again.', true)
+      });
+      recaptchaWidgetId = await recaptchaVerifier.render();
+    }
+
+    $('#send-otp').addEventListener('click', async () => {
+      const username = $('#username').value.trim();
+      const phone = $('#phone-number').value.trim().replace(/[\s()-]/g, '');
+      if (!username) return setAuthMessage('Please enter your username.', true);
+      if (!/^\+[1-9]\d{7,14}$/.test(phone)) return setAuthMessage('Enter a valid international number, including + and country code. Example: +919876543210', true);
+      const button = $('#send-otp');
+      button.disabled = true;
+      try {
+        await ensureRecaptcha();
+        confirmationResult = await signInWithPhoneNumber(auth, phone, recaptchaVerifier);
+        localStorage.setItem('chefTrainerUsername', username);
+        $('#otp-section').hidden = false;
+        $('#otp-code').focus();
+        setAuthMessage('OTP sent. Check your SMS and enter the 6-digit code.');
+      } catch (error) {
+        console.error('Phone sign-in error:', error);
+        setAuthMessage(authErrorMessage(error), true);
+        if (recaptchaVerifier) {
+          try { await recaptchaVerifier.clear(); } catch (_) {}
+          recaptchaVerifier = null;
+          recaptchaWidgetId = null;
+        }
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    $('#verify-otp').addEventListener('click', async () => {
+      const code = $('#otp-code').value.trim();
+      const username = $('#username').value.trim();
+      if (!confirmationResult) return setAuthMessage('First tap Send OTP.', true);
+      if (!/^\d{6}$/.test(code)) return setAuthMessage('Enter the 6-digit OTP from your SMS.', true);
+      const button = $('#verify-otp');
+      button.disabled = true;
+      try {
+        const credential = await confirmationResult.confirm(code);
+        if (username && credential.user.displayName !== username) {
+          await updateProfile(credential.user, { displayName: username });
+        }
+        setAuthMessage('Phone number verified successfully.');
+        showSignedInApp(credential.user);
+      } catch (error) {
+        console.error('OTP verification error:', error);
+        setAuthMessage(authErrorMessage(error), true);
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    $('#google-signin').addEventListener('click', async () => {
+      try {
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        await signInWithRedirect(auth, provider);
+      } catch (error) {
+        console.error('Google sign-in error:', error);
+        setAuthMessage(authErrorMessage(error), true);
+      }
+    });
+
+    function authErrorMessage(error) {
+      const code = error?.code || '';
+      const messages = {
+        'auth/invalid-phone-number': 'Phone number format is invalid. Include country code, for example +91.',
+        'auth/too-many-requests': 'Too many attempts. Wait and try again later.',
+        'auth/quota-exceeded': 'Firebase SMS quota has been reached. Try again after the quota resets.',
+        'auth/captcha-check-failed': 'reCAPTCHA verification failed. Please try again.',
+        'auth/invalid-verification-code': 'The OTP is incorrect. Check the code and try again.',
+        'auth/code-expired': 'This OTP has expired. Tap Send OTP to request a new one.',
+        'auth/unauthorized-domain': 'This website domain is not authorized in Firebase Authentication settings.',
+        'auth/operation-not-allowed': 'Enable this sign-in method in Firebase Authentication settings.',
+        'auth/popup-blocked': 'The browser blocked sign-in. Allow pop-ups or retry Google sign-in.',
+        'auth/network-request-failed': 'Network error. Check your internet connection and try again.'
+      };
+      return messages[code] || `Sign-in failed (${code || 'unknown error'}). Please try again.`;
+    }
+
+    window.chefTrainerSignOut = async () => {
+      try {
+        await signOut(auth);
+        $('#login-form').reset();
+        $('#otp-section').hidden = true;
+        confirmationResult = null;
+        setAuthMessage('You have signed out.');
+        appScreen.hidden = true;
+        loginScreen.hidden = false;
+      } catch (error) {
+        setAuthMessage(authErrorMessage(error), true);
+      }
+    };
+
+    onAuthStateChanged(auth, user => {
+      if (user) showSignedInApp(user);
+      else {
+        appScreen.hidden = true;
+        loginScreen.hidden = false;
+      }
+    });
+
+    getRedirectResult(auth).catch(error => {
+      console.error('Google redirect result error:', error);
+      setAuthMessage(authErrorMessage(error), true);
+    });
+  </script>
+
 </body>
 </html>
